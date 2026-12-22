@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aetos-tally-adapter"
+version = "0.2.0"
+description = "Lightweight adapter that forwards Aetos server commands to local TallyPrime (XML over HTTP)."
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = ["requests>=2.28"]
+
+[project.scripts]
+aetos-adapter = "aetos_adapter.cli:main"
+
+[tool.setuptools]
+packages = ["aetos_adapter"]
