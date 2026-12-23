@@ -11,7 +11,7 @@ import requests
 from . import __version__
 
 TALLY_URL = "http://127.0.0.1:9000"
-ALLOWED_ACTIONS = ("get_company", "get_inventory", "create_sales_order", "verify_sales_order")
+ALLOWED_ACTIONS = ("get_company", "get_ledgers", "get_inventory", "create_sales_order", "verify_sales_order") # these are the allowed tools per client for tally erp
 TALLY_TIMEOUT = (5, 60)
 SERVER_TIMEOUT = 15
 PROBE_EVERY = 10

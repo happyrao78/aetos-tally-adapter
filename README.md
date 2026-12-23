@@ -6,7 +6,7 @@ Aetos demo server over your LAN, picks up commands, forwards their XML to TallyP
 
 It holds no AI, Tally business logic or XML templates, runs no shell commands, and the
 Tally address is fixed in code. Before forwarding, it checks the client ID, the action
-name (`get_company`, `get_inventory`, `create_sales_order`, `verify_sales_order`) and a signature made
+name (`get_company`, `get_ledgers`, `get_inventory`, `create_sales_order`, `verify_sales_order`) and a signature made
 with the demo token. It never retries a write.
 
 ## Requirements
