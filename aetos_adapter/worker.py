@@ -113,7 +113,7 @@ class Worker:
         self.session.headers.update({
             "X-Demo-Token": token,
             "X-Client-Id": client_id,
-            "User-Agent": "aetos-tally-adapter/{}".format(__version__),
+            "User-Agent": "aetos-erp-adapter/{}".format(__version__),
         })
         self.tally = SteadyState(TALLY_CHECKS_TO_CHANGE)
         self.tally_detail = ""

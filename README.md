@@ -20,7 +20,7 @@ with the demo token. It never retries a write.
 ## Install and start (PowerShell)
 
 ```powershell
-python -m pip install aetos-tally-adapter
+python -m pip install aetos-erp-adapter
 python -m aetos_adapter --server https://<SERVER_URL> --client-id client_001
 ```
 
@@ -36,17 +36,17 @@ Keep the window open during the demo. Press Ctrl+C to stop.
 One line (Windows PowerShell 5.1):
 
 ```powershell
-python -m pip install aetos-tally-adapter; if ($LASTEXITCODE -eq 0) { python -m aetos_adapter --server https://<SERVER_URL> --client-id client_001 }
+python -m pip install aetos-erp-adapter; if ($LASTEXITCODE -eq 0) { python -m aetos_adapter --server https://<SERVER_URL> --client-id client_001 }
 ```
 
 ## Update
 
 ```powershell
-python -m pip install --upgrade aetos-tally-adapter
+python -m pip install --upgrade aetos-erp-adapter
 python -m aetos_adapter --version
 ```
 
-To install one exact version: `python -m pip install aetos-tally-adapter==0.3.1`.
+To install one exact version: `python -m pip install aetos-erp-adapter==0.3.1`.
 
 ## Options
 
