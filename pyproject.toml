@@ -5,13 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aetos-erp-adapter"
 dynamic = ["version"]
-description = "Lightweight adapter that forwards Aetos server commands to local TallyPrime (XML over HTTP)."
+description = "Connects an on-premise ERP (TallyPrime today) to the Aetos platform. Requires access issued by Aetos."
 readme = "README.md"
 requires-python = ">=3.8"
 dependencies = ["requests>=2.28"]
+keywords = ["aetos", "erp", "tally", "tallyprime", "adapter", "b2b"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: Microsoft :: Windows",
+    "Intended Audience :: Information Technology",
+    "Topic :: Office/Business :: Financial :: Accounting",
 ]
 
 [project.urls]

@@ -212,7 +212,7 @@ class Worker:
                     self.unsent_result = None
                     continue
             except AuthError:
-                log("The server rejected the demo token or client ID. Stopping.")
+                log("The server rejected the access token or client ID. Stopping.")
                 raise SystemExit(1)
             except (requests.RequestException, ValueError) as exc:
                 self._mark_server(False, type(exc).__name__)

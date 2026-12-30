@@ -37,7 +37,7 @@ def save_settings(server, client_id):
 def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog="aetos-adapter",
-        description="Forward Aetos server commands to local TallyPrime (http://127.0.0.1:9000).")
+        description="Aetos ERP adapter: connects this machine's TallyPrime (http://127.0.0.1:9000) to your Aetos server.")
     parser.add_argument("--server", help="Aetos server URL, e.g. https://your-tunnel.example.com")
     parser.add_argument("--client-id", help="Client ID configured on the server, e.g. client_001")
     parser.add_argument("--interval", type=float, default=4.0, help="Poll interval in seconds, 3-5 (default 4)")
@@ -78,7 +78,7 @@ def main(argv=None):
 
     worker = None
     for _ in range(3):
-        token = getpass.getpass("Demo token (input hidden): ").strip()
+        token = getpass.getpass("Access token (input hidden): ").strip()
         if not token:
             continue
         candidate = Worker(server, client_id, token, interval)
