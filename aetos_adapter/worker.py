@@ -11,14 +11,39 @@ import requests
 from . import __version__
 
 TALLY_URL = "http://127.0.0.1:9000"
-ALLOWED_ACTIONS = ("get_company", "get_ledgers", "get_inventory", "create_sales_order", "verify_sales_order") # these are the allowed tools per client for tally erp
+ALLOWED_ACTIONS = ("get_company", "get_ledgers", "get_inventory", "create_sales_order", "verify_sales_order")
 TALLY_TIMEOUT = (5, 60)
 SERVER_TIMEOUT = 15
 PROBE_EVERY = 10
+TALLY_CHECKS_TO_CHANGE = 2
+SERVER_CHECKS_TO_CHANGE = 3
 
 
 class AuthError(Exception):
     """Token or client ID rejected."""
+
+
+class SteadyState:
+    """A yes/no state that changes only after the same reading `needed` times in a row."""
+
+    def __init__(self, needed):
+        self.needed = needed
+        self.value = None
+        self.candidate = None
+        self.count = 0
+
+    def update(self, reading, force=False):
+        """Feed a reading; True when the state changed."""
+        if reading == self.value:
+            self.candidate, self.count = None, 0
+            return False
+        if reading != self.candidate:
+            self.candidate, self.count = reading, 0
+        self.count += 1
+        if force or self.value is None or self.count >= self.needed:
+            self.value, self.candidate, self.count = reading, None, 0
+            return True
+        return False
 
 
 def log(message):
@@ -81,7 +106,6 @@ class Worker:
     """Adapter worker."""
 
     def __init__(self, server, client_id, token, interval=4.0):
-        self.server = server.rstrip("/")
         self.client_id = client_id
         self.token = token.encode("utf-8")
         self.interval = interval
@@ -91,14 +115,15 @@ class Worker:
             "X-Client-Id": client_id,
             "User-Agent": "aetos-tally-adapter/{}".format(__version__),
         })
-        self.tally = (None, "")
+        self.tally = SteadyState(TALLY_CHECKS_TO_CHANGE)
+        self.tally_detail = ""
         self.last_probe = 0.0
-        self.server_up = None
+        self.server = SteadyState(SERVER_CHECKS_TO_CHANGE)
+        self.server_url = server.rstrip("/")
         self.unsent_result = None
 
-
     def _request(self, method, path, **kwargs):
-        response = self.session.request(method, self.server + path, timeout=SERVER_TIMEOUT, **kwargs)
+        response = self.session.request(method, self.server_url + path, timeout=SERVER_TIMEOUT, **kwargs)
         if response.status_code == 401:
             raise AuthError(response.text)
         response.raise_for_status()
@@ -107,20 +132,22 @@ class Worker:
     def heartbeat(self):
         """Send a heartbeat with Tally status."""
         if time.monotonic() - self.last_probe >= PROBE_EVERY:
-            reachable, detail = probe_tally()
-            if reachable != self.tally[0]:
-                log("TallyPrime reachable on port 9000." if reachable
-                    else "TallyPrime NOT reachable on port 9000. Open Tally and enable the HTTP server.")
-            self.tally = (reachable, detail)
+            reachable, self.tally_detail = probe_tally()
+            self._set_tally(reachable)
             self.last_probe = time.monotonic()
         self._request("POST", "/adapter/heartbeat", json={
             "client_id": self.client_id,
             "adapter_version": __version__,
             "hostname": socket.gethostname(),
             "platform": "{} {}".format(platform.system(), platform.release()),
-            "tally_reachable": self.tally[0],
-            "tally_detail": self.tally[1],
+            "tally_reachable": self.tally.value,
+            "tally_detail": self.tally_detail,
         })
+
+    def _set_tally(self, reachable, force=False):
+        if self.tally.update(reachable, force):
+            log("TallyPrime reachable on port 9000." if reachable
+                else "TallyPrime NOT reachable on port 9000. Open Tally and enable the HTTP server.")
 
     def fetch_command(self):
         """Claim the next command."""
@@ -128,7 +155,6 @@ class Worker:
 
     def send_result(self, result):
         self._request("POST", "/adapter/results", json=result)
-
 
     def check(self, command):
         """Return a refusal reason, or None."""
@@ -154,22 +180,20 @@ class Worker:
             return {"command_id": command.get("id"), "ok": False, "rejected": True,
                     "delivered": False, "error": reason}
 
-        log("Running {} ({})".format(command["action"], short))
         result = forward_to_tally(command["xml"])
         if result["ok"]:
-            self.tally = (True, "answered")
+            self.tally_detail = "answered"
+            self._set_tally(True, force=True)
             self.last_probe = time.monotonic()
-            log("Tally answered in {} ms (HTTP {}).".format(result["elapsed_ms"], result["http_status"]))
+            log("{} ({}): Tally answered in {} ms.".format(command["action"], short, result["elapsed_ms"]))
         else:
-            log("Tally request failed: {}".format(result["error"]))
+            log("{} ({}) failed: {}".format(command["action"], short, result["error"]))
         return dict(result, command_id=command["id"])
 
-
     def _mark_server(self, up, detail=""):
-        if up != self.server_up:
-            log("Connected to {}".format(self.server) if up
+        if self.server.update(up):
+            log("Connected to {}".format(self.server_url) if up
                 else "Cannot reach the Aetos server ({}). Retrying...".format(detail))
-        self.server_up = up
 
     def run(self):
         """Poll forever."""

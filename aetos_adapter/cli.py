@@ -38,7 +38,7 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog="aetos-adapter",
         description="Forward Aetos server commands to local TallyPrime (http://127.0.0.1:9000).")
-    parser.add_argument("--server", help="Aetos server URL, e.g. http://192.168.1.20:8000")
+    parser.add_argument("--server", help="Aetos server URL, e.g. https://your-tunnel.example.com")
     parser.add_argument("--client-id", help="Client ID configured on the server, e.g. client_001")
     parser.add_argument("--interval", type=float, default=4.0, help="Poll interval in seconds, 3-5 (default 4)")
     parser.add_argument("--no-save", action="store_true", help="Do not remember the server URL and client ID")
@@ -62,7 +62,7 @@ def main(argv=None):
     server = (args.server or saved.get("server") or "").strip()
     client_id = (args.client_id or saved.get("client_id") or "").strip()
     if not server:
-        server = input("Aetos server URL (e.g. http://192.168.1.20:8000): ").strip()
+        server = input("Aetos server URL (e.g. https://your-tunnel.example.com): ").strip()
     if not client_id:
         client_id = input("Client ID (e.g. client_001): ").strip()
     server = server.rstrip("/")
@@ -89,7 +89,7 @@ def main(argv=None):
             continue
         except (requests.RequestException, ValueError) as exc:
             print("Cannot reach the Aetos server at {} ({}).".format(server, type(exc).__name__))
-            print("Check the Mac's LAN IP, that uvicorn is running with --host 0.0.0.0, and the Mac firewall.")
+            print("Check the server URL and that the Aetos server is running.")
             return 2
         worker = candidate
         break

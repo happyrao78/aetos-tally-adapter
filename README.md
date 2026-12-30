@@ -1,7 +1,7 @@
 # Aetos Tally adapter
 
 A small Python program for the Windows machine that runs TallyPrime. It connects to the
-Aetos demo server over your LAN, picks up commands, forwards their XML to TallyPrime at
+Aetos server (its public URL), picks up commands, forwards their XML to TallyPrime at
 `http://127.0.0.1:9000` and returns Tally's raw reply.
 
 It holds no AI, Tally business logic or XML templates, runs no shell commands, and the
@@ -11,17 +11,17 @@ with the demo token. It never retries a write.
 
 ## Requirements
 
-- Windows with Python 3.8+ (with pip) and Git
+- Windows with Python 3.8+ (with pip)
 - TallyPrime running, the test company loaded, and the HTTP server enabled on port 9000
   (F1 Help → Settings → Connectivity → Client/Server configuration: *TallyPrime acts as*
   **Both** or **Server**, port **9000**)
-- The Aetos server reachable from this machine on port 8000
+- The Aetos server URL (its tunnel), reachable from this machine
 
 ## Install and start (PowerShell)
 
 ```powershell
-python -m pip install "git+https://github.com/<ORG>/aetos-tally-adapter.git"
-python -m aetos_adapter --server http://<MAC_LAN_IP>:8000 --client-id client_001
+python -m pip install aetos-tally-adapter
+python -m aetos_adapter --server https://<SERVER_URL> --client-id client_001
 ```
 
 The adapter asks for the demo token (input is hidden). It remembers the server URL and
@@ -36,13 +36,22 @@ Keep the window open during the demo. Press Ctrl+C to stop.
 One line (Windows PowerShell 5.1):
 
 ```powershell
-python -m pip install "git+https://github.com/<ORG>/aetos-tally-adapter.git"; if ($LASTEXITCODE -eq 0) { python -m aetos_adapter --server http://<MAC_LAN_IP>:8000 --client-id client_001 }
+python -m pip install aetos-tally-adapter; if ($LASTEXITCODE -eq 0) { python -m aetos_adapter --server https://<SERVER_URL> --client-id client_001 }
 ```
+
+## Update
+
+```powershell
+python -m pip install --upgrade aetos-tally-adapter
+python -m aetos_adapter --version
+```
+
+To install one exact version: `python -m pip install aetos-tally-adapter==0.3.1`.
 
 ## Options
 
 ```text
---server URL      Aetos server URL, e.g. http://192.168.1.20:8000
+--server URL      Aetos server URL, e.g. https://your-tunnel.example.com
 --client-id ID    Client ID configured on the server
 --interval SECS   Poll interval, 3–5 seconds (default 4)
 --no-save         Don't remember the server URL and client ID
@@ -52,10 +61,24 @@ python -m pip install "git+https://github.com/<ORG>/aetos-tally-adapter.git"; if
 
 `aetos-adapter` works the same way if Python's Scripts folder is on PATH.
 
+## Releasing a new version
+
+1. Change `__version__` in `aetos_adapter/__init__.py` (the only place the version lives).
+2. Commit and push to `main`.
+3. Tag and push the tag:
+
+   ```bash
+   git tag v0.3.2
+   git push origin v0.3.2
+   ```
+
+GitHub Actions (`.github/workflows/publish.yml`) builds the package and publishes it to PyPI.
+The tag must match `__version__`, or the run stops. A version number can be published only once.
+
 ## Troubleshooting
 
 | Message | Fix |
 |---|---|
-| Cannot reach the Aetos server | Check the Mac's IP, that uvicorn runs with `--host 0.0.0.0`, and the Mac firewall. `Test-NetConnection <MAC_LAN_IP> -Port 8000` should succeed. |
+| Cannot reach the Aetos server | Check the server URL (open `<SERVER_URL>/status` in a browser) and that the server and its tunnel are running. |
 | Server rejected that token or client ID | Use the `DEMO_TOKEN` and `CLIENT_ID` from the server's `.env`. |
 | TallyPrime NOT reachable on port 9000 | Open TallyPrime, load the company, enable the HTTP server on port 9000. <http://127.0.0.1:9000> in a browser should answer. |
